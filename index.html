@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Memasak Burger</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fce4ec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .game-container {
+            background-color: #ffffff;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #d81b60;
+            margin-bottom: 15px;
+        }
+
+        .order-box {
+            background-color: #fff8e1;
+            border: 2px dashed #ffb300;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        .plate {
+            width: 200px;
+            height: 180px;
+            background: #e0e0e0;
+            border-bottom: 8px solid #bdbdbd;
+            border-radius: 50%;
+            margin: 0 auto 20px auto;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            justify-content: flex-start;
+            padding-bottom: 10px;
+            overflow: hidden;
+        }
+
+        /* Ingredient Styles */
+        .ing {
+            width: 140px;
+            height: 18px;
+            margin-top: 2px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            color: white;
+            line-height: 18px;
+            font-weight: bold;
+        }
+        .ing-roti-bawah { background-color: #d7ccc8; border-radius: 0 0 10px 10px; }
+        .ing-daging { background-color: #5d4037; height: 22px; }
+        .ing-keju { background-color: #fbc02d; }
+        .ing-selada { background-color: #4caf50; }
+        .ing-tomat { background-color: #e53935; }
+        .ing-roti-atas { background-color: #d7ccc8; border-radius: 15px 15px 0 0; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .btn-daging { background-color: #5d4037; color: white; }
+        .btn-keju { background-color: #fbc02d; color: black; }
+        .btn-selada { background-color: #4caf50; color: white; }
+        .btn-tomat { background-color: #e53935; color: white; }
+        .btn-roti { background-color: #8d6e63; color: white; }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-submit { background-color: #2e7d32; color: white; flex: 2; }
+        .btn-reset { background-color: #c62828; color: white; flex: 1; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h2>🍔 Warung Burger</h2>
+    
+    <div class="header">
+        <div>Skor: <span id="score">0</span></div>
+        <div>Waktu: <span id="timer">30</span>s</div>
+    </div>
+
+    <div class="order-box">
+        <strong>Pesanan Pelanggan:</strong>
+        <div id="recipe-text">Sedang memuat...</div>
+    </div>
+
+    <div class="plate" id="plate"></div>
+
+    <div class="controls">
+        <button class="btn-roti" onclick="addIngredient('Roti Bawah', 'ing-roti-bawah')">Roti Bawah</button>
+        <button class="btn-daging" onclick="addIngredient('Daging', 'ing-daging')">Daging</button>
+        <button class="btn-keju" onclick="addIngredient('Keju', 'ing-keju')">Keju</button>
+        <button class="btn-selada" onclick="addIngredient('Selada', 'ing-selada')">Selada</button>
+        <button class="btn-tomat" onclick="addIngredient('Tomat', 'ing-tomat')">Tomat</button>
+        <button class="btn-roti" onclick="addIngredient('Roti Atas', 'ing-roti-atas')">Roti Atas</button>
+    </div>
+
+    <div class="action-btns">
+        <button class="btn-submit" onclick="submitOrder()">Sajikan!</button>
+        <button class="btn-reset" onclick="clearPlate()">Buang</button>
+    </div>
+</div>
+
+<script>
+    const availableIngredients = ['Daging', 'Keju', 'Selada', 'Tomat'];
+    let currentRecipe = [];
+    let currentPlate = [];
+    let score = 0;
+    let timeLeft = 30;
+    let timerInterval;
+
+    function startGame() {
+        score = 0;
+        timeLeft = 30;
+        document.getElementById('score').innerText = score;
+        document.getElementById('timer').innerText = timeLeft;
+        generateRecipe();
+        clearPlate();
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                alert(`Waktu Habis! Skor Akhir Anda: ${score}`);
+                startGame();
+            }
+        }, 1000);
+    }
+
+    function generateRecipe() {
+        // Resep selalu diawali Roti Bawah, 2-3 bahan acak, dan diakhiri Roti Atas
+        currentRecipe = ['Roti Bawah'];
+        const itemCount = Math.floor(Math.random() * 2) + 2; // 2 atau 3 bahan tengah
+        
+        for (let i = 0; i < itemCount; i++) {
+            const randomIng = availableIngredients[Math.floor(Math.random() * availableIngredients.length)];
+            currentRecipe.push(randomIng);
+        }
+        currentRecipe.push('Roti Atas');
+
+        document.getElementById('recipe-text').innerText = currentRecipe.join(' ➔ ');
+    }
+
+    function addIngredient(name, cssClass) {
+        if (currentPlate.length >= 7) return; // Batasi tinggi burger
+
+        currentPlate.push(name);
+        
+        const plateDiv = document.getElementById('plate');
+        const ingDiv = document.createElement('div');
+        ingDiv.className = `ing ${cssClass}`;
+        ingDiv.innerText = name;
+        plateDiv.appendChild(ingDiv);
+    }
+
+    function clearPlate() {
+        currentPlate = [];
+        document.getElementById('plate').innerHTML = '';
+    }
+
+    function submitOrder() {
+        if (JSON.stringify(currentPlate) === JSON.stringify(currentRecipe)) {
+            score += 10;
+            document.getElementById('score').innerText = score;
+            alert('Sempurna! +10 Poin');
+            generateRecipe();
+            clearPlate();
+        } else {
+            alert('Racikan salah! Coba perhatikan urutan pesanannya.');
+            clearPlate();
+        }
+    }
+
+    // Jalankan game saat halaman dimuat
+    startGame();
+</script>
+
+</body>
+</html>
